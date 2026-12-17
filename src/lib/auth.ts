@@ -226,7 +226,7 @@ export async function upsertGoogleUser(env: AppEnv, profile: GoogleUserInfo): Pr
   const status: 'approved' | 'pending' = isAdmin ? 'approved' : 'pending'
   const [localPart, domainPart] = email.split('@')
   const defaultForwarding =
-    isAdmin && localPart && domainPart ? `${localPart.split('+')[0]}+temp@${domainPart}` : email
+    isAdmin && localPart && domainPart ? `${localPart.split('+')[0]}+burner@${domainPart}` : email
 
   await env.DB.prepare(
     `INSERT INTO users (id, email, name, avatar_url, role, status, forwarding_email, forwarding_verified, created_at, updated_at)

@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useVisitorFingerprint } from '@/lib/fingerprint'
+import { copyToClipboard } from '@/lib/format'
 import type { AliasRecord, DomainRecord, UserRecord } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { AdminDialog } from './AdminDialog'
 import { AliasRail } from './AliasRail'
+import { ChangelogDialog } from './ChangelogDialog'
 import { ForwardingDialog } from './ForwardingDialog'
 import { InstantBar } from './InstantBar'
 import { MessageListPane } from './MessageListPane'
@@ -28,6 +31,7 @@ export function MailWorkspace({ user, domains, onSignOut }: MailWorkspaceProps) 
   const [newBurnerOpen, setNewBurnerOpen] = useState(false)
   const [forwardingOpen, setForwardingOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
+  const [changelogOpen, setChangelogOpen] = useState(false)
 
   const [now, setNow] = useState(() => Date.now())
 
@@ -100,6 +104,65 @@ export function MailWorkspace({ user, domains, onSignOut }: MailWorkspaceProps) 
 
   const selectedAlias = aliases.find((a) => a.id === selectedAliasId) ?? null
 
+  const totalUnread = aliases.reduce((sum, alias) => sum + (alias.unread_count ?? 0), 0)
+
+  useEffect(() => {
+    document.title = totalUnread > 0 ? `(${totalUnread}) BurnerMail` : 'BurnerMail'
+    return () => {
+      document.title = 'BurnerMail'
+    }
+  }, [totalUnread])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+      if (newBurnerOpen || forwardingOpen || adminOpen || changelogOpen) return
+
+      const target = e.target
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          target.closest('[contenteditable="true"]')
+        ) {
+          return
+        }
+      }
+
+      const key = e.key.toLowerCase()
+      if (key === 'c') {
+        if (selectedAlias) {
+          e.preventDefault()
+          void copyToClipboard(selectedAlias.address, 'Copied burner address')
+        }
+      } else if (key === 'n') {
+        e.preventDefault()
+        setNewBurnerOpen(true)
+      } else if (key === 'r') {
+        e.preventDefault()
+        void queryClient.invalidateQueries({ queryKey: ['aliases'] })
+        if (selectedAliasId) {
+          void queryClient.invalidateQueries({ queryKey: ['messages', selectedAliasId] })
+        }
+        toast.info('Refreshing burners and inbox')
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [
+    selectedAlias,
+    selectedAliasId,
+    newBurnerOpen,
+    forwardingOpen,
+    adminOpen,
+    changelogOpen,
+    queryClient,
+  ])
+
   const handleSelectAlias = (aliasId: string) => {
     setSelectedAliasId(aliasId)
     setSelectedMessageId(null)
@@ -131,10 +194,10 @@ export function MailWorkspace({ user, domains, onSignOut }: MailWorkspaceProps) 
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-canvas">
       <InstantBar
         user={user}
-        domains={domains}
         activeAlias={selectedAlias}
         now={now}
-        onCreated={handleCreatedAlias}
+        onOpenNewBurner={() => setNewBurnerOpen(true)}
+        onOpenChangelog={() => setChangelogOpen(true)}
         onOpenForwarding={() => setForwardingOpen(true)}
         onOpenAdmin={() => setAdminOpen(true)}
         onSignOut={onSignOut}
@@ -174,22 +237,22 @@ export function MailWorkspace({ user, domains, onSignOut }: MailWorkspaceProps) 
           />
         </div>
 
-      <div
-        className={cn(
-          'h-full min-w-0 flex-1',
-          mobilePane === 'reader' ? 'block' : 'hidden lg:block',
-        )}
-      >
-        <MessageReaderPane
-          aliasId={selectedAliasId}
-          messageId={selectedMessageId}
-          onDeleted={() => {
-            setSelectedMessageId(null)
-            setMobilePane('messages')
-          }}
-          onMobileBack={() => setMobilePane('messages')}
-        />
-      </div>
+        <div
+          className={cn(
+            'h-full min-w-0 flex-1',
+            mobilePane === 'reader' ? 'block' : 'hidden lg:block',
+          )}
+        >
+          <MessageReaderPane
+            aliasId={selectedAliasId}
+            messageId={selectedMessageId}
+            onDeleted={() => {
+              setSelectedMessageId(null)
+              setMobilePane('messages')
+            }}
+            onMobileBack={() => setMobilePane('messages')}
+          />
+        </div>
       </div>
 
       <NewBurnerDialog
@@ -206,6 +269,8 @@ export function MailWorkspace({ user, domains, onSignOut }: MailWorkspaceProps) 
         onOpenChange={setForwardingOpen}
         user={user}
       />
+
+      <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
 
       {user.role === 'admin' && (
         <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} />

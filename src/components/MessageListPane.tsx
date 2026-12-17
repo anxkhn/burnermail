@@ -7,8 +7,10 @@ import {
   KeyRound,
   Paperclip,
   RefreshCw,
+  Search,
+  X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { copyToClipboard, formatRelativeTime } from '@/lib/format'
@@ -24,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog'
+import { Input } from './ui/input'
 import { ScrollArea } from './ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
@@ -46,6 +49,11 @@ export function MessageListPane({
 }: MessageListPaneProps) {
   const queryClient = useQueryClient()
   const [burnConfirmOpen, setBurnConfirmOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  useEffect(() => {
+    setSearchQuery('')
+  }, [alias?.id])
 
   const messagesQuery = useQuery({
     queryKey: ['messages', alias?.id],
@@ -69,6 +77,22 @@ export function MessageListPane({
     },
   })
 
+  const messages = messagesQuery.data?.messages ?? []
+
+  const filteredMessages = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return messages
+    return messages.filter((msg) => {
+      return (
+        (msg.from_name && msg.from_name.toLowerCase().includes(q)) ||
+        msg.from_address.toLowerCase().includes(q) ||
+        (msg.subject && msg.subject.toLowerCase().includes(q)) ||
+        (msg.snippet && msg.snippet.toLowerCase().includes(q)) ||
+        (msg.otp_code && msg.otp_code.toLowerCase().includes(q))
+      )
+    })
+  }, [messages, searchQuery])
+
   if (!alias) {
     return (
       <section className="flex h-full flex-col items-center justify-center border-r border-border bg-surface px-6 text-center">
@@ -83,8 +107,6 @@ export function MessageListPane({
     )
   }
 
-  const messages = messagesQuery.data?.messages ?? []
-
   const handleCopyOtp = (e: React.MouseEvent, msg: MessageSummary) => {
     e.stopPropagation()
     if (msg.otp_code) {
@@ -94,56 +116,82 @@ export function MessageListPane({
 
   return (
     <section className="flex h-full w-full flex-col border-r border-border bg-surface">
-      <header className="flex items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onMobileBack}
-            className="md:hidden shrink-0"
-            aria-label="Back to burners"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+      <header className="border-b border-border bg-surface px-4 py-2.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onMobileBack}
+              className="md:hidden shrink-0"
+              aria-label="Back to burners"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
 
-          <h2 className="text-base font-semibold text-ink">Inbox</h2>
-          <span className="inline-flex items-center justify-center rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 font-mono text-[13px] font-medium text-ink-secondary tabular-nums">
-            {messages.length}
-          </span>
+            <h2 className="text-base font-semibold text-ink">Inbox</h2>
+            <span className="inline-flex items-center justify-center rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 font-mono text-[13px] font-medium text-ink-secondary tabular-nums">
+              {searchQuery.trim()
+                ? `${filteredMessages.length}/${messages.length}`
+                : messages.length}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => messagesQuery.refetch()}
+                  disabled={messagesQuery.isFetching}
+                  aria-label="Refresh inbox"
+                >
+                  <RefreshCw
+                    className={cn('h-4 w-4', messagesQuery.isFetching && 'animate-spin')}
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Refresh (auto-checks every 5s)</TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="default"
+                  onClick={() => setBurnConfirmOpen(true)}
+                  className="h-9 gap-1.5 px-3 text-sm text-danger hover:bg-danger-soft hover:text-danger"
+                >
+                  <Flame className="h-4 w-4" />
+                  Burn
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Destroy alias and delete all messages</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => messagesQuery.refetch()}
-                disabled={messagesQuery.isFetching}
-                aria-label="Refresh inbox"
-              >
-                <RefreshCw
-                  className={cn('h-4 w-4', messagesQuery.isFetching && 'animate-spin')}
-                />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Refresh (auto-checks every 5s)</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="default"
-                onClick={() => setBurnConfirmOpen(true)}
-                className="h-9 gap-1.5 px-3 text-sm text-danger hover:bg-danger-soft hover:text-danger"
-              >
-                <Flame className="h-4 w-4" />
-                Burn
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Destroy alias and delete all messages</TooltipContent>
-          </Tooltip>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          <Input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter by sender, subject, or OTP..."
+            aria-label="Search inbox"
+            className="h-9 bg-canvas pl-9 pr-8 text-sm"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear inbox filter"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -171,9 +219,27 @@ export function MessageListPane({
               . Inbox refreshes every 5 seconds.
             </p>
           </div>
+        ) : filteredMessages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-canvas text-ink-muted">
+              <Search className="h-5 w-5" />
+            </div>
+            <p className="mt-3 text-base font-semibold text-ink">No matching messages</p>
+            <p className="mt-1 max-w-[260px] text-sm text-ink-secondary">
+              Nothing in this inbox matches "{searchQuery.trim()}".
+            </p>
+            <Button
+              size="default"
+              variant="outline"
+              onClick={() => setSearchQuery('')}
+              className="mt-4"
+            >
+              Clear filter
+            </Button>
+          </div>
         ) : (
           <div className="divide-y divide-border">
-            {messages.map((msg) => {
+            {filteredMessages.map((msg) => {
               const isSelected = msg.id === selectedMessageId
               const isUnread = msg.is_read === 0
               const senderLabel = msg.from_name || msg.from_address

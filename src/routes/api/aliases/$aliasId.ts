@@ -56,8 +56,9 @@ export const Route = createFileRoute('/api/aliases/$aliasId')({
           const nextLabel = label !== undefined ? label : existing.label
           let nextExpires = existing.expires_at
           if (extend_preset) {
-            const target = now + Math.min(getExpiryMs(extend_preset), MAX_EXPIRY_MS)
-            nextExpires = Math.min(Math.max(existing.expires_at, target), now + MAX_EXPIRY_MS)
+            const addMs = getExpiryMs(extend_preset)
+            const base = Math.max(existing.expires_at, now)
+            nextExpires = Math.min(base + addMs, now + MAX_EXPIRY_MS)
           }
 
           await env.DB.prepare(

@@ -4,8 +4,10 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
   Forward,
   KeyRound,
+  Link2,
   MailOpen,
   Paperclip,
   Trash2,
@@ -15,6 +17,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { formatBytes } from '@/lib/constants'
 import { copyToClipboard, formatFullTimestamp } from '@/lib/format'
+import { extractVerificationLink } from '@/lib/otp'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { ScrollArea } from './ui/scroll-area'
@@ -43,6 +46,41 @@ function buildSandboxedHtml(rawHtml: string): string {
   return `<!doctype html><html><head><meta charset="utf-8">${baseTag}${baseStyle}</head><body>${rawHtml}</body></html>`
 }
 
+function parseEmailHeaders(headersJson: string | null | undefined): Array<[string, string]> {
+  if (!headersJson) return []
+  try {
+    const parsed: unknown = JSON.parse(headersJson)
+    if (Array.isArray(parsed)) {
+      const pairs: Array<[string, string]> = []
+      for (const entry of parsed) {
+        if (Array.isArray(entry) && entry.length >= 2) {
+          pairs.push([String(entry[0]), String(entry[1])])
+        } else if (entry && typeof entry === 'object' && 'key' in entry && 'value' in entry) {
+          const rec = entry as { key: unknown; value: unknown }
+          pairs.push([String(rec.key), String(rec.value)])
+        }
+      }
+      return pairs
+    }
+    if (parsed && typeof parsed === 'object') {
+      const pairs: Array<[string, string]> = []
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (Array.isArray(v)) {
+          for (const item of v) {
+            pairs.push([k, String(item)])
+          }
+        } else if (v !== null && v !== undefined) {
+          pairs.push([k, String(v)])
+        }
+      }
+      return pairs
+    }
+  } catch {
+    return []
+  }
+  return []
+}
+
 export function MessageReaderPane({
   aliasId,
   messageId,
@@ -51,6 +89,7 @@ export function MessageReaderPane({
 }: MessageReaderPaneProps) {
   const queryClient = useQueryClient()
   const [copiedOtp, setCopiedOtp] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const messageQuery = useQuery({
     queryKey: ['message', messageId],
@@ -59,6 +98,11 @@ export function MessageReaderPane({
   })
 
   const message = messageQuery.data?.message
+
+  useEffect(() => {
+    setCopiedOtp(false)
+    setCopiedLink(false)
+  }, [message?.id])
 
   useEffect(() => {
     if (message && aliasId) {
@@ -87,6 +131,15 @@ export function MessageReaderPane({
     if (!message?.html_body) return null
     return buildSandboxedHtml(message.html_body)
   }, [message?.html_body])
+
+  const verificationLink = useMemo(() => {
+    if (!message) return null
+    return extractVerificationLink(message.text_body, message.html_body)
+  }, [message?.id, message?.text_body, message?.html_body])
+
+  const parsedHeaders = useMemo(() => {
+    return parseEmailHeaders(message?.headers_json)
+  }, [message?.headers_json])
 
   if (!messageId) {
     return (
@@ -136,6 +189,15 @@ export function MessageReaderPane({
     }
   }
 
+  const handleCopyLink = async () => {
+    if (!verificationLink) return
+    const ok = await copyToClipboard(verificationLink, 'Copied verification link')
+    if (ok) {
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 1800)
+    }
+  }
+
   const hasHtml = Boolean(srcDoc)
   const hasText = Boolean(message.text_body && message.text_body.trim())
 
@@ -168,6 +230,47 @@ export function MessageReaderPane({
               </>
             )}
           </Button>
+        </div>
+      )}
+
+      {verificationLink && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-canvas px-5 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-ember-border bg-ember-soft text-ember">
+              <Link2 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold text-ink">Verification link detected</div>
+              <p
+                className="truncate font-mono text-[13px] text-ink-secondary"
+                title={verificationLink}
+              >
+                {verificationLink}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="outline" size="default" onClick={handleCopyLink}>
+              {copiedLink ? (
+                <>
+                  <Check className="h-4 w-4 text-success" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" />
+                  Copy link
+                </>
+              )}
+            </Button>
+            <Button asChild size="default">
+              <a href={verificationLink} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" />
+                Open link
+              </a>
+            </Button>
+          </div>
         </div>
       )}
 
@@ -255,44 +358,77 @@ export function MessageReaderPane({
         </div>
       )}
 
-      {hasHtml ? (
-        <Tabs key={message.id} defaultValue="html" className="flex flex-1 flex-col min-h-0">
-          <div className="flex items-center justify-between border-b border-border bg-canvas/60 px-5 py-2.5">
-            <TabsList>
-              <TabsTrigger value="html">HTML</TabsTrigger>
-              <TabsTrigger value="text" disabled={!hasText}>
-                Plain Text
-              </TabsTrigger>
-            </TabsList>
-            <span className="font-mono text-[13px] text-ink-muted tabular-nums">
-              {formatBytes(message.size_bytes)}
-            </span>
-          </div>
+      <Tabs
+        key={message.id}
+        defaultValue={hasHtml ? 'html' : 'text'}
+        className="flex flex-1 flex-col min-h-0"
+      >
+        <div className="flex items-center justify-between border-b border-border bg-canvas/60 px-5 py-2.5">
+          <TabsList>
+            <TabsTrigger value="html" disabled={!hasHtml}>
+              HTML
+            </TabsTrigger>
+            <TabsTrigger value="text" disabled={hasHtml && !hasText}>
+              Plain Text
+            </TabsTrigger>
+            <TabsTrigger value="headers">Headers</TabsTrigger>
+          </TabsList>
+          <span className="font-mono text-[13px] text-ink-muted tabular-nums">
+            {formatBytes(message.size_bytes)}
+          </span>
+        </div>
 
-          <TabsContent value="html" className="flex-1 min-h-0 m-0">
+        <TabsContent value="html" className="flex-1 min-h-0 m-0">
+          {srcDoc ? (
             <iframe
               title={message.subject || 'Email content'}
               sandbox="allow-popups allow-popups-to-escape-sandbox"
-              srcDoc={srcDoc!}
+              srcDoc={srcDoc}
               className="h-full w-full border-0 bg-white"
             />
-          </TabsContent>
+          ) : (
+            <div className="px-6 py-5 text-sm text-ink-secondary">No HTML content available.</div>
+          )}
+        </TabsContent>
 
-          <TabsContent value="text" className="flex-1 min-h-0 m-0">
-            <ScrollArea className="h-full">
-              <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-[15px] leading-relaxed text-ink">
-                {message.text_body || '(No plain text version)'}
-              </pre>
-            </ScrollArea>
-          </TabsContent>
-        </Tabs>
-      ) : (
-        <ScrollArea className="flex-1">
-          <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-[15px] leading-relaxed text-ink">
-            {message.text_body || '(Empty message body)'}
-          </pre>
-        </ScrollArea>
-      )}
+        <TabsContent value="text" className="flex-1 min-h-0 m-0">
+          <ScrollArea className="h-full">
+            <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-[15px] leading-relaxed text-ink">
+              {message.text_body || '(Empty message body)'}
+            </pre>
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="headers" className="flex-1 min-h-0 m-0">
+          <ScrollArea className="h-full">
+            {parsedHeaders.length === 0 ? (
+              <div className="px-6 py-8 text-sm text-ink-secondary">
+                No email headers recorded for this message.
+              </div>
+            ) : (
+              <div className="p-5">
+                <div className="overflow-hidden rounded-xl border border-border bg-canvas/50">
+                  <table className="w-full border-collapse text-left font-mono text-[13px]">
+                    <tbody className="divide-y divide-border">
+                      {parsedHeaders.map(([key, value], idx) => (
+                        <tr key={`${key}-${idx}`} className="align-top hover:bg-surface-subtle/50">
+                          <th
+                            scope="row"
+                            className="w-44 shrink-0 whitespace-nowrap bg-canvas/80 px-3.5 py-2.5 font-semibold text-ink-secondary"
+                          >
+                            {key}
+                          </th>
+                          <td className="break-all px-3.5 py-2.5 text-ink">{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </ScrollArea>
+        </TabsContent>
+      </Tabs>
     </section>
   )
 }

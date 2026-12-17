@@ -1,10 +1,11 @@
-import { Check, Clock, Copy, Flame, Forward, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Clock, Copy, Flame, Forward, Plus, Search, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { formatTimeRemaining } from '@/lib/constants'
 import { copyToClipboard } from '@/lib/format'
 import type { AliasRecord } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
+import { Input } from './ui/input'
 import { ScrollArea } from './ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
@@ -26,6 +27,20 @@ export function AliasRail({
   onOpenNewBurner,
 }: AliasRailProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const filteredAliases = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return aliases
+    return aliases.filter((alias) => {
+      return (
+        alias.address.toLowerCase().includes(q) ||
+        alias.local_part.toLowerCase().includes(q) ||
+        alias.domain.toLowerCase().includes(q) ||
+        (alias.label && alias.label.toLowerCase().includes(q))
+      )
+    })
+  }, [aliases, searchQuery])
 
   const handleCopy = async (e: React.MouseEvent, alias: AliasRecord) => {
     e.stopPropagation()
@@ -40,27 +55,37 @@ export function AliasRail({
 
   return (
     <aside className="flex h-full w-full flex-col border-r border-border bg-canvas">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-ink">Active Burners</h2>
-          <span className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[13px] font-medium text-ink-secondary tabular-nums">
-            {aliases.length}
-          </span>
+      <div className="border-b border-border px-4 py-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-ink">Active Burners</h2>
+            <span className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[13px] font-medium text-ink-secondary tabular-nums">
+              {searchQuery.trim() ? `${filteredAliases.length}/${aliases.length}` : aliases.length}
+            </span>
+          </div>
         </div>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={onOpenNewBurner}
-              aria-label="New burner with custom label or prefix"
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          <Input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search address, domain, or label..."
+            aria-label="Search burners"
+            className="h-9 bg-surface pl-9 pr-8 text-sm"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear burner search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>New burner with label or prefix</TooltipContent>
-        </Tooltip>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       <ScrollArea className="flex-1">
@@ -86,8 +111,24 @@ export function AliasRail({
                 Create first burner
               </Button>
             </div>
+          ) : filteredAliases.length === 0 ? (
+            <div className="mx-1 mt-4 rounded-xl border border-dashed border-border-strong bg-surface/60 px-4 py-8 text-center">
+              <Search className="mx-auto h-5 w-5 text-ink-muted" />
+              <p className="mt-3 text-sm font-semibold text-ink">No matching burners</p>
+              <p className="mt-1 text-sm text-ink-secondary">
+                No active address matches "{searchQuery.trim()}".
+              </p>
+              <Button
+                size="default"
+                variant="outline"
+                onClick={() => setSearchQuery('')}
+                className="mt-3"
+              >
+                Clear search
+              </Button>
+            </div>
           ) : (
-            aliases.map((alias) => {
+            filteredAliases.map((alias) => {
               const isSelected = alias.id === selectedAliasId
               const remainingMs = alias.expires_at - now
               const isExpiringSoon = remainingMs > 0 && remainingMs < 5 * 60 * 1000
