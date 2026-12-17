@@ -57,8 +57,8 @@ function HomePage() {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 text-center">
         <BrandMark size="md" />
-        <p className="mt-4 text-sm font-medium text-ink">Could not reach BurnerMail API</p>
-        <p className="mt-1 text-xs text-ink-secondary">
+        <p className="mt-4 text-base font-medium text-ink">Could not reach BurnerMail API</p>
+        <p className="mt-1.5 text-sm text-ink-secondary">
           {meQuery.error instanceof Error ? meQuery.error.message : 'Please refresh and try again.'}
         </p>
       </main>

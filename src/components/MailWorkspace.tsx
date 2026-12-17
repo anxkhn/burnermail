@@ -135,50 +135,44 @@ export function MailWorkspace({ user, domains, onSignOut }: MailWorkspaceProps) 
         activeAlias={selectedAlias}
         now={now}
         onCreated={handleCreatedAlias}
-        onOpenAdvancedNew={() => setNewBurnerOpen(true)}
         onOpenForwarding={() => setForwardingOpen(true)}
         onOpenAdmin={() => setAdminOpen(true)}
+        onSignOut={onSignOut}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-      <div
-        className={cn(
-          'h-full w-full shrink-0 md:w-[272px] lg:w-[288px]',
-          mobilePane === 'aliases' ? 'block' : 'hidden md:block',
-        )}
-      >
-        <AliasRail
-          user={user}
-          aliases={aliases}
-          isLoading={aliasesQuery.isLoading}
-          selectedAliasId={selectedAliasId}
-          now={now}
-          onSelectAlias={handleSelectAlias}
-          onOpenNewBurner={() => setNewBurnerOpen(true)}
-          onOpenForwarding={() => setForwardingOpen(true)}
-          onOpenAdmin={() => setAdminOpen(true)}
-          onSignOut={onSignOut}
-        />
-      </div>
+        <div
+          className={cn(
+            'h-full w-full shrink-0 md:w-[280px] lg:w-[300px]',
+            mobilePane === 'aliases' ? 'block' : 'hidden md:block',
+          )}
+        >
+          <AliasRail
+            aliases={aliases}
+            isLoading={aliasesQuery.isLoading}
+            selectedAliasId={selectedAliasId}
+            now={now}
+            onSelectAlias={handleSelectAlias}
+            onOpenNewBurner={() => setNewBurnerOpen(true)}
+          />
+        </div>
 
-      <div
-        className={cn(
-          'h-full w-full shrink-0 md:flex-1 lg:w-[376px] lg:flex-none',
-          mobilePane === 'messages' ? 'block' : 'hidden md:block',
-          mobilePane === 'reader' && 'md:hidden lg:block',
-        )}
-      >
-        <MessageListPane
-          user={user}
-          alias={selectedAlias}
-          selectedMessageId={selectedMessageId}
-          now={now}
-          onSelectMessage={handleSelectMessage}
-          onAliasBurned={handleAliasBurned}
-          onOpenForwarding={() => setForwardingOpen(true)}
-          onMobileBack={() => setMobilePane('aliases')}
-        />
-      </div>
+        <div
+          className={cn(
+            'h-full w-full shrink-0 md:flex-1 lg:w-[392px] lg:flex-none',
+            mobilePane === 'messages' ? 'block' : 'hidden md:block',
+            mobilePane === 'reader' && 'md:hidden lg:block',
+          )}
+        >
+          <MessageListPane
+            alias={selectedAlias}
+            selectedMessageId={selectedMessageId}
+            now={now}
+            onSelectMessage={handleSelectMessage}
+            onAliasBurned={handleAliasBurned}
+            onMobileBack={() => setMobilePane('aliases')}
+          />
+        </div>
 
       <div
         className={cn(

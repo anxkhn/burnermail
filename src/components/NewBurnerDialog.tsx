@@ -108,21 +108,21 @@ export function NewBurnerDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="burner-domain" className="text-xs font-medium text-ink">
+            <label htmlFor="burner-domain" className="text-sm font-medium text-ink">
               Domain
             </label>
             {activeDomains.length === 0 ? (
-              <div className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-xs text-warning">
+              <div className="rounded-lg border border-warning-border bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
                 No domains are enabled for your account yet. Ask an administrator to assign one.
               </div>
             ) : (
               <Select value={domainId} onValueChange={setDomainId}>
-                <SelectTrigger id="burner-domain" className="font-mono text-xs">
+                <SelectTrigger id="burner-domain" className="font-mono text-sm">
                   <SelectValue placeholder="Choose domain" />
                 </SelectTrigger>
                 <SelectContent>
                   {activeDomains.map((d) => (
-                    <SelectItem key={d.id} value={d.id} className="font-mono text-xs">
+                    <SelectItem key={d.id} value={d.id} className="font-mono text-sm">
                       @{d.domain}
                     </SelectItem>
                   ))}
@@ -133,8 +133,8 @@ export function NewBurnerDialog({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-ink">Expires in</span>
-              <span className="text-[11px] text-ink-muted">Maximum 30 days</span>
+              <span className="text-sm font-medium text-ink">Expires in</span>
+              <span className="text-[13px] text-ink-muted">Maximum 30 days</span>
             </div>
             <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Expiry preset">
               {EXPIRY_PRESETS.map((preset) => {
@@ -147,7 +147,7 @@ export function NewBurnerDialog({
                     aria-checked={selected}
                     onClick={() => setExpiry(preset.id)}
                     className={cn(
-                      'h-9 rounded-lg border font-mono text-xs font-medium transition-colors cursor-pointer',
+                      'h-9 rounded-lg border font-mono text-sm font-medium transition-colors cursor-pointer',
                       selected
                         ? 'border-ember bg-ember-soft text-ember-ink'
                         : 'border-border bg-surface text-ink-secondary hover:border-border-strong hover:text-ink',
@@ -161,7 +161,7 @@ export function NewBurnerDialog({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="burner-label" className="text-xs font-medium text-ink">
+            <label htmlFor="burner-label" className="text-sm font-medium text-ink">
               Label <span className="font-normal text-ink-muted">(optional)</span>
             </label>
             <Input
@@ -175,7 +175,7 @@ export function NewBurnerDialog({
 
           {isAdmin ? (
             <div className="space-y-1.5">
-              <label htmlFor="burner-prefix" className="text-xs font-medium text-ink">
+              <label htmlFor="burner-prefix" className="text-sm font-medium text-ink">
                 Custom prefix <span className="font-normal text-ink-muted">(admin, optional)</span>
               </label>
               <div className="flex items-center rounded-lg border border-border bg-surface focus-within:border-ember focus-within:ring-2 focus-within:ring-ember/15">
@@ -186,18 +186,18 @@ export function NewBurnerDialog({
                   onChange={(e) => setCustomPrefix(e.target.value.replace(/[^a-zA-Z0-9._-]/g, ''))}
                   placeholder="auto-generated"
                   maxLength={64}
-                  className="h-9 w-full bg-transparent px-3 font-mono text-xs text-ink placeholder:text-ink-muted focus:outline-none"
+                  className="h-9 w-full bg-transparent px-3 font-mono text-sm text-ink placeholder:text-ink-muted focus:outline-none"
                 />
                 {selectedDomain && (
-                  <span className="shrink-0 border-l border-border bg-surface-subtle px-2.5 py-2 font-mono text-xs text-ink-muted rounded-r-lg">
+                  <span className="shrink-0 border-l border-border bg-surface-subtle px-3 py-2 font-mono text-sm text-ink-secondary rounded-r-lg">
                     @{selectedDomain.domain}
                   </span>
                 )}
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-ink-secondary">
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-ember" />
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink-secondary">
+              <Sparkles className="h-4 w-4 shrink-0 text-ember" />
               <span>A realistic random address is generated automatically.</span>
             </div>
           )}
@@ -205,16 +205,16 @@ export function NewBurnerDialog({
           <div className="rounded-lg border border-border bg-canvas px-3.5 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-ink">
-                  <Forward className="h-3.5 w-3.5 text-ink-secondary" />
+                <div className="flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <Forward className="h-4 w-4 text-ink-secondary" />
                   Forward incoming mail
                 </div>
                 {isForwardingVerified && user.forwarding_email ? (
-                  <p className="font-mono text-[11px] text-ink-muted break-all">
+                  <p className="font-mono text-[13px] text-ink-secondary break-all">
                     Copies go to {user.forwarding_email}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-[13px] text-ink-secondary">
                     Verify a destination email first.{' '}
                     <button
                       type="button"
@@ -237,7 +237,7 @@ export function NewBurnerDialog({
                 />
               ) : (
                 <div className="flex items-center gap-1.5 text-ink-muted">
-                  <Lock className="h-3.5 w-3.5" />
+                  <Lock className="h-4 w-4" />
                   <Switch checked={false} disabled aria-label="Forward incoming mail disabled" />
                 </div>
               )}

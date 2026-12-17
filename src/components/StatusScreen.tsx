@@ -45,26 +45,26 @@ export function StatusScreen({ user, onSignOut, isSigningOut }: StatusScreenProp
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-canvas px-3.5 py-2.5">
-            <div className="text-[11px] font-medium text-ink-muted">Signed in as</div>
-            <div className="mt-0.5 font-mono text-xs text-ink break-all">{user.email}</div>
+          <div className="rounded-lg border border-border bg-canvas px-4 py-3">
+            <div className="text-[13px] font-medium text-ink-muted">Signed in as</div>
+            <div className="mt-0.5 font-mono text-sm text-ink break-all">{user.email}</div>
           </div>
 
           <div className="flex items-center justify-between pt-1">
             <Button
               variant="outline"
-              size="sm"
+              size="default"
               onClick={() => window.location.reload()}
             >
               Check status
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="default"
               onClick={onSignOut}
               disabled={isSigningOut}
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" />
               {isSigningOut ? 'Signing out...' : 'Sign out'}
             </Button>
           </div>

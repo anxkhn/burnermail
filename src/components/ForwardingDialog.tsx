@@ -110,7 +110,7 @@ export function ForwardingDialog({ open, onOpenChange, user }: ForwardingDialogP
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="forwarding-email" className="text-xs font-medium text-ink">
+            <label htmlFor="forwarding-email" className="text-sm font-medium text-ink">
               Destination Gmail or email address
             </label>
             <Input
@@ -119,17 +119,17 @@ export function ForwardingDialog({ open, onOpenChange, user }: ForwardingDialogP
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you+burners@gmail.com"
-              className="font-mono text-xs"
+              className="font-mono text-sm"
               required
             />
           </div>
 
-          <div className="rounded-lg border border-border bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary">
+          <div className="rounded-lg border border-border bg-canvas px-4 py-3 text-sm leading-relaxed text-ink-secondary">
             Cloudflare Email Routing sends a one-time verification link to this address. Click the link in that email, then check status here to unlock per-alias forwarding.
           </div>
 
           {statusMessage && (
-            <div className="rounded-lg border border-ember-border bg-ember-soft px-3.5 py-2.5 text-xs text-ember-ink">
+            <div className="rounded-lg border border-ember-border bg-ember-soft px-4 py-3 text-sm text-ember-ink">
               {statusMessage}
             </div>
           )}
@@ -138,16 +138,16 @@ export function ForwardingDialog({ open, onOpenChange, user }: ForwardingDialogP
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="default"
               onClick={() => checkMutation.mutate()}
               disabled={checkMutation.isPending || !email.trim()}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${checkMutation.isPending ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${checkMutation.isPending ? 'animate-spin' : ''}`} />
               {checkMutation.isPending ? 'Checking...' : 'Check verification status'}
             </Button>
 
-            <Button type="submit" size="sm" disabled={saveMutation.isPending || !email.trim()}>
-              <Send className="h-3.5 w-3.5" />
+            <Button type="submit" size="default" disabled={saveMutation.isPending || !email.trim()}>
+              <Send className="h-4 w-4" />
               {saveMutation.isPending ? 'Sending...' : 'Send verification email'}
             </Button>
           </div>

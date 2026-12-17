@@ -163,8 +163,8 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                 }}
                 className="flex flex-col gap-2.5 sm:flex-row sm:items-end"
               >
-                <div className="flex-1 space-y-1">
-                  <label htmlFor="preapprove-email" className="text-xs font-medium text-ink">
+                <div className="flex-1 space-y-1.5">
+                  <label htmlFor="preapprove-email" className="text-sm font-medium text-ink">
                     Pre-approve Gmail
                   </label>
                   <Input
@@ -173,12 +173,12 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                     value={preApproveEmail}
                     onChange={(e) => setPreApproveEmail(e.target.value)}
                     placeholder="teammate@gmail.com"
-                    className="font-mono text-xs"
+                    className="font-mono text-sm"
                     required
                   />
                 </div>
-                <div className="sm:w-44 space-y-1">
-                  <label htmlFor="preapprove-name" className="text-xs font-medium text-ink">
+                <div className="sm:w-44 space-y-1.5">
+                  <label htmlFor="preapprove-name" className="text-sm font-medium text-ink">
                     Name <span className="font-normal text-ink-muted">(optional)</span>
                   </label>
                   <Input
@@ -219,16 +219,16 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-medium text-ink">
+                              <span className="text-[15px] font-semibold text-ink">
                                 {u.name || u.email}
                               </span>
                               <Badge variant={statusVariant}>{u.status}</Badge>
                               {u.role === 'admin' && <Badge variant="ember">admin</Badge>}
-                              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                              <span className="font-mono text-[13px] text-ink-muted tabular-nums">
                                 {u.alias_count} {u.alias_count === 1 ? 'alias' : 'aliases'}
                               </span>
                             </div>
-                            <div className="mt-0.5 font-mono text-xs text-ink-secondary break-all">
+                            <div className="mt-0.5 font-mono text-[13px] text-ink-secondary break-all">
                               {u.email}
                             </div>
                           </div>
@@ -236,27 +236,27 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                           <div className="flex items-center gap-1.5 shrink-0">
                             {u.status !== 'approved' && (
                               <Button
-                                size="sm"
+                                size="default"
                                 variant="outline"
                                 onClick={() =>
                                   updateUserMutation.mutate({ user_id: u.id, status: 'approved' })
                                 }
                                 disabled={updateUserMutation.isPending}
                               >
-                                <UserCheck className="h-3.5 w-3.5 text-success" />
+                                <UserCheck className="h-4 w-4 text-success" />
                                 Approve
                               </Button>
                             )}
                             {u.status !== 'rejected' && u.role !== 'admin' && (
                               <Button
-                                size="sm"
+                                size="default"
                                 variant="ghost"
                                 onClick={() =>
                                   updateUserMutation.mutate({ user_id: u.id, status: 'rejected' })
                                 }
                                 disabled={updateUserMutation.isPending}
                               >
-                                <UserX className="h-3.5 w-3.5 text-danger" />
+                                <UserX className="h-4 w-4 text-danger" />
                                 Reject
                               </Button>
                             )}
@@ -265,20 +265,20 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
 
                         {domains.length > 0 && (
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-medium text-ink-muted">Domains:</span>
+                            <span className="text-[13px] font-medium text-ink-muted">Domains:</span>
                             {domains.map((d) => {
                               const checked = u.allowed_domain_ids.includes(d.id)
                               return (
                                 <label
                                   key={d.id}
-                                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2 py-1 text-xs font-mono text-ink cursor-pointer hover:border-border-strong select-none"
+                                  className="inline-flex items-center gap-2 rounded-md border border-border bg-canvas px-2.5 py-1.5 text-[13px] font-mono text-ink cursor-pointer hover:border-border-strong select-none"
                                 >
                                   <input
                                     type="checkbox"
                                     checked={checked}
                                     onChange={() => handleToggleUserDomain(u, d.id)}
                                     disabled={updateUserMutation.isPending}
-                                    className="h-3.5 w-3.5 rounded accent-ember cursor-pointer"
+                                    className="h-4 w-4 rounded accent-ember cursor-pointer"
                                   />
                                   <span>{d.domain}</span>
                                 </label>
@@ -296,16 +296,16 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
 
           <TabsContent value="domains" className="m-0">
             <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-6 py-3.5">
-              <p className="text-xs text-ink-secondary">
+              <p className="text-sm text-ink-secondary">
                 Pull active zones from Cloudflare and wire their catch-all Email Routing rule to this Worker.
               </p>
               <Button
-                size="sm"
+                size="default"
                 onClick={() => syncDomainsMutation.mutate()}
                 disabled={syncDomainsMutation.isPending}
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncDomainsMutation.isPending ? 'animate-spin' : ''}`}
+                  className={`h-4 w-4 ${syncDomainsMutation.isPending ? 'animate-spin' : ''}`}
                 />
                 {syncDomainsMutation.isPending ? 'Syncing...' : 'Sync from Cloudflare'}
               </Button>
@@ -335,7 +335,7 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
+                            <label className="inline-flex items-center gap-2 text-sm text-ink-secondary cursor-pointer">
                               <span>Enabled</span>
                               <Switch
                                 checked={d.enabled === 1}
@@ -351,7 +351,7 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                             </label>
 
                             <Button
-                              size="sm"
+                              size="default"
                               variant="outline"
                               onClick={() =>
                                 updateDomainMutation.mutate({
@@ -361,7 +361,7 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                               }
                               disabled={updateDomainMutation.isPending}
                             >
-                              <Zap className="h-3.5 w-3.5 text-ember" />
+                              <Zap className="h-4 w-4 text-ember" />
                               Wire Email Worker
                             </Button>
                           </div>
@@ -370,7 +370,7 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                           <label
                             htmlFor={`fallback-${d.id}`}
-                            className="shrink-0 text-xs text-ink-muted sm:w-40"
+                            className="shrink-0 text-sm text-ink-secondary sm:w-44"
                           >
                             Fallback catch-all email
                           </label>
@@ -386,10 +386,10 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                                 }))
                               }
                               placeholder="fallback@gmail.com (optional)"
-                              className="h-8 font-mono text-xs"
+                              className="h-9 font-mono text-sm"
                             />
                             <Button
-                              size="sm"
+                              size="default"
                               variant="secondary"
                               onClick={() =>
                                 updateDomainMutation.mutate({
@@ -399,7 +399,7 @@ export function AdminDialog({ open, onOpenChange }: AdminDialogProps) {
                               }
                               disabled={updateDomainMutation.isPending}
                             >
-                              <Check className="h-3.5 w-3.5" />
+                              <Check className="h-4 w-4" />
                               Save
                             </Button>
                           </div>

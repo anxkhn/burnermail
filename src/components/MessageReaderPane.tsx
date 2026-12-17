@@ -31,7 +31,7 @@ function buildSandboxedHtml(rawHtml: string): string {
   const hasHtmlTag = /<html[\s>]/i.test(rawHtml)
   const baseTag = '<base target="_blank" rel="noopener noreferrer">'
   const baseStyle =
-    '<style>html,body{margin:0;padding:16px;background:#ffffff;color:#181715;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5;word-wrap:break-word;}img{max-width:100%;height:auto;}a{color:#D9461E;}</style>'
+    '<style>html,body{margin:0;padding:20px;background:#ffffff;color:#181715;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.6;word-wrap:break-word;}img{max-width:100%;height:auto;}a{color:#D9461E;}</style>'
 
   if (hasHtmlTag) {
     if (/<head[\s>]/i.test(rawHtml)) {
@@ -91,11 +91,11 @@ export function MessageReaderPane({
   if (!messageId) {
     return (
       <section className="flex h-full flex-col items-center justify-center bg-canvas/50 px-6 text-center">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-ink-muted">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface text-ink-muted">
           <MailOpen className="h-5 w-5" />
         </div>
-        <h2 className="mt-3.5 text-sm font-semibold text-ink">No message selected</h2>
-        <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-ink-secondary">
+        <h2 className="mt-4 text-base font-semibold text-ink">No message selected</h2>
+        <p className="mt-1.5 max-w-[280px] text-sm leading-relaxed text-ink-secondary">
           Select a message from the inbox to read its contents, copy OTP codes, or download attachments.
         </p>
       </section>
@@ -105,8 +105,8 @@ export function MessageReaderPane({
   if (messageQuery.isLoading) {
     return (
       <section className="flex h-full flex-col bg-surface p-6 space-y-4">
-        <div className="h-6 w-2/3 animate-pulse rounded-md bg-surface-subtle" />
-        <div className="h-4 w-1/3 animate-pulse rounded-md bg-surface-subtle" />
+        <div className="h-7 w-2/3 animate-pulse rounded-md bg-surface-subtle" />
+        <div className="h-5 w-1/3 animate-pulse rounded-md bg-surface-subtle" />
         <div className="h-64 w-full animate-pulse rounded-xl bg-canvas" />
       </section>
     )
@@ -115,12 +115,12 @@ export function MessageReaderPane({
   if (messageQuery.isError || !message) {
     return (
       <section className="flex h-full flex-col items-center justify-center bg-surface px-6 text-center">
-        <p className="text-sm font-medium text-ink">Could not load this message</p>
-        <p className="mt-1 text-xs text-ink-secondary">
+        <p className="text-base font-semibold text-ink">Could not load this message</p>
+        <p className="mt-1.5 text-sm text-ink-secondary">
           It may have been deleted or expired.
         </p>
-        <Button variant="outline" size="sm" onClick={onMobileBack} className="mt-4 lg:hidden">
-          <ArrowLeft className="h-3.5 w-3.5" />
+        <Button variant="outline" size="default" onClick={onMobileBack} className="mt-4 lg:hidden">
+          <ArrowLeft className="h-4 w-4" />
           Back to inbox
         </Button>
       </section>
@@ -142,28 +142,28 @@ export function MessageReaderPane({
   return (
     <section className="flex h-full w-full flex-col bg-surface min-w-0">
       {message.otp_code && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ember-border bg-ember-soft px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ember-border bg-ember-soft px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ember text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ember text-white">
               <KeyRound className="h-4 w-4" />
             </span>
             <div>
-              <div className="text-[11px] font-medium text-ember-ink">Verification code detected</div>
+              <div className="text-[13px] font-semibold text-ember-ink">Verification code detected</div>
               <div className="font-mono text-2xl font-bold tracking-[0.16em] text-ink tabular-nums">
                 {message.otp_code}
               </div>
             </div>
           </div>
 
-          <Button size="sm" onClick={handleCopyOtp} className="shrink-0">
+          <Button size="default" onClick={handleCopyOtp} className="shrink-0">
             {copiedOtp ? (
               <>
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-4 w-4" />
                 Copied code
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-4 w-4" />
                 Copy code
               </>
             )}
@@ -176,55 +176,55 @@ export function MessageReaderPane({
           <div className="flex items-start gap-2 min-w-0">
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onClick={onMobileBack}
               className="lg:hidden mt-0.5 shrink-0"
               aria-label="Back to inbox"
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <h1 className="text-base font-semibold tracking-[-0.015em] text-ink leading-snug break-words">
+            <h1 className="text-lg font-semibold tracking-[-0.015em] text-ink leading-snug break-words">
               {message.subject || '(No subject)'}
             </h1>
           </div>
 
           <Button
             variant="ghost"
-            size="sm"
+            size="default"
             aria-label="Delete message"
             onClick={() => deleteMutation.mutate()}
             disabled={deleteMutation.isPending}
             className="shrink-0 text-ink-secondary hover:bg-danger-soft hover:text-danger"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
             <span className="hidden sm:inline">{deleteMutation.isPending ? 'Deleting...' : 'Delete'}</span>
           </Button>
         </div>
 
-        <div className="grid gap-1 text-xs text-ink-secondary">
+        <div className="grid gap-1.5 text-sm text-ink-secondary">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-ink-muted mr-1.5">From</span>
+              <span className="text-ink-muted mr-2">From</span>
               {message.from_name && (
-                <span className="font-medium text-ink mr-1.5">{message.from_name}</span>
+                <span className="font-semibold text-ink mr-1.5">{message.from_name}</span>
               )}
-              <span className="font-mono text-[11px] text-ink-secondary break-all">
+              <span className="font-mono text-[13px] text-ink-secondary break-all">
                 &lt;{message.from_address}&gt;
               </span>
             </div>
-            <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
+            <span className="font-mono text-[13px] text-ink-muted tabular-nums shrink-0">
               {formatFullTimestamp(message.received_at)}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-ink-muted mr-1.5">To</span>
-              <span className="font-mono text-[11px] text-ink break-all">{message.to_address}</span>
+              <span className="text-ink-muted mr-2">To</span>
+              <span className="font-mono text-[13px] text-ink break-all">{message.to_address}</span>
             </div>
             {message.forwarded === 1 && (
               <Badge variant="success" className="gap-1">
-                <Forward className="h-3 w-3" />
+                <Forward className="h-3.5 w-3.5" />
                 Forwarded
               </Badge>
             )}
@@ -233,9 +233,9 @@ export function MessageReaderPane({
       </header>
 
       {message.attachments.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-canvas px-5 py-2.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted mr-1">
-            <Paperclip className="h-3.5 w-3.5" />
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-canvas px-5 py-3">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary mr-1">
+            <Paperclip className="h-4 w-4" />
             Attachments ({message.attachments.length})
           </span>
           {message.attachments.map((att) => (
@@ -243,13 +243,13 @@ export function MessageReaderPane({
               key={att.id}
               href={`/api/attachments/${att.id}`}
               download={att.filename}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle"
             >
-              <span className="max-w-[180px] truncate font-medium">{att.filename}</span>
-              <span className="font-mono text-[10px] text-ink-muted tabular-nums">
+              <span className="max-w-[200px] truncate font-medium">{att.filename}</span>
+              <span className="font-mono text-[13px] text-ink-muted tabular-nums">
                 {formatBytes(att.size_bytes)}
               </span>
-              <Download className="h-3.5 w-3.5 text-ink-secondary shrink-0" />
+              <Download className="h-4 w-4 text-ink-secondary shrink-0" />
             </a>
           ))}
         </div>
@@ -257,14 +257,14 @@ export function MessageReaderPane({
 
       {hasHtml ? (
         <Tabs key={message.id} defaultValue="html" className="flex flex-1 flex-col min-h-0">
-          <div className="flex items-center justify-between border-b border-border bg-canvas/60 px-5 py-2">
+          <div className="flex items-center justify-between border-b border-border bg-canvas/60 px-5 py-2.5">
             <TabsList>
               <TabsTrigger value="html">HTML</TabsTrigger>
               <TabsTrigger value="text" disabled={!hasText}>
                 Plain Text
               </TabsTrigger>
             </TabsList>
-            <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+            <span className="font-mono text-[13px] text-ink-muted tabular-nums">
               {formatBytes(message.size_bytes)}
             </span>
           </div>
@@ -280,7 +280,7 @@ export function MessageReaderPane({
 
           <TabsContent value="text" className="flex-1 min-h-0 m-0">
             <ScrollArea className="h-full">
-              <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-xs leading-relaxed text-ink">
+              <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-[15px] leading-relaxed text-ink">
                 {message.text_body || '(No plain text version)'}
               </pre>
             </ScrollArea>
@@ -288,7 +288,7 @@ export function MessageReaderPane({
         </Tabs>
       ) : (
         <ScrollArea className="flex-1">
-          <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-xs leading-relaxed text-ink">
+          <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-[15px] leading-relaxed text-ink">
             {message.text_body || '(Empty message body)'}
           </pre>
         </ScrollArea>
