@@ -1,0 +1,298 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  Forward,
+  KeyRound,
+  MailOpen,
+  Paperclip,
+  Trash2,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { api } from '@/lib/api'
+import { formatBytes } from '@/lib/constants'
+import { copyToClipboard, formatFullTimestamp } from '@/lib/format'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import { ScrollArea } from './ui/scroll-area'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
+
+interface MessageReaderPaneProps {
+  aliasId: string | null
+  messageId: string | null
+  onDeleted: () => void
+  onMobileBack: () => void
+}
+
+function buildSandboxedHtml(rawHtml: string): string {
+  const hasHtmlTag = /<html[\s>]/i.test(rawHtml)
+  const baseTag = '<base target="_blank" rel="noopener noreferrer">'
+  const baseStyle =
+    '<style>html,body{margin:0;padding:16px;background:#ffffff;color:#181715;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5;word-wrap:break-word;}img{max-width:100%;height:auto;}a{color:#D9461E;}</style>'
+
+  if (hasHtmlTag) {
+    if (/<head[\s>]/i.test(rawHtml)) {
+      return rawHtml.replace(/<head([^>]*)>/i, `<head$1>${baseTag}`)
+    }
+    return rawHtml.replace(/<html([^>]*)>/i, `<html$1><head>${baseTag}</head>`)
+  }
+
+  return `<!doctype html><html><head><meta charset="utf-8">${baseTag}${baseStyle}</head><body>${rawHtml}</body></html>`
+}
+
+export function MessageReaderPane({
+  aliasId,
+  messageId,
+  onDeleted,
+  onMobileBack,
+}: MessageReaderPaneProps) {
+  const queryClient = useQueryClient()
+  const [copiedOtp, setCopiedOtp] = useState(false)
+
+  const messageQuery = useQuery({
+    queryKey: ['message', messageId],
+    queryFn: () => api.getMessage(messageId!),
+    enabled: Boolean(messageId),
+  })
+
+  const message = messageQuery.data?.message
+
+  useEffect(() => {
+    if (message && aliasId) {
+      queryClient.invalidateQueries({ queryKey: ['messages', aliasId] })
+      queryClient.invalidateQueries({ queryKey: ['aliases'] })
+    }
+  }, [message?.id, aliasId, queryClient])
+
+  const deleteMutation = useMutation({
+    mutationFn: () => api.deleteMessage(messageId!),
+    onSuccess: () => {
+      if (aliasId) {
+        queryClient.invalidateQueries({ queryKey: ['messages', aliasId] })
+      }
+      queryClient.invalidateQueries({ queryKey: ['aliases'] })
+      queryClient.removeQueries({ queryKey: ['message', messageId] })
+      onDeleted()
+      toast.success('Message deleted')
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Could not delete message')
+    },
+  })
+
+  const srcDoc = useMemo(() => {
+    if (!message?.html_body) return null
+    return buildSandboxedHtml(message.html_body)
+  }, [message?.html_body])
+
+  if (!messageId) {
+    return (
+      <section className="flex h-full flex-col items-center justify-center bg-canvas/50 px-6 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-ink-muted">
+          <MailOpen className="h-5 w-5" />
+        </div>
+        <h2 className="mt-3.5 text-sm font-semibold text-ink">No message selected</h2>
+        <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-ink-secondary">
+          Select a message from the inbox to read its contents, copy OTP codes, or download attachments.
+        </p>
+      </section>
+    )
+  }
+
+  if (messageQuery.isLoading) {
+    return (
+      <section className="flex h-full flex-col bg-surface p-6 space-y-4">
+        <div className="h-6 w-2/3 animate-pulse rounded-md bg-surface-subtle" />
+        <div className="h-4 w-1/3 animate-pulse rounded-md bg-surface-subtle" />
+        <div className="h-64 w-full animate-pulse rounded-xl bg-canvas" />
+      </section>
+    )
+  }
+
+  if (messageQuery.isError || !message) {
+    return (
+      <section className="flex h-full flex-col items-center justify-center bg-surface px-6 text-center">
+        <p className="text-sm font-medium text-ink">Could not load this message</p>
+        <p className="mt-1 text-xs text-ink-secondary">
+          It may have been deleted or expired.
+        </p>
+        <Button variant="outline" size="sm" onClick={onMobileBack} className="mt-4 lg:hidden">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to inbox
+        </Button>
+      </section>
+    )
+  }
+
+  const handleCopyOtp = async () => {
+    if (!message.otp_code) return
+    const ok = await copyToClipboard(message.otp_code, `Copied code ${message.otp_code}`)
+    if (ok) {
+      setCopiedOtp(true)
+      window.setTimeout(() => setCopiedOtp(false), 1800)
+    }
+  }
+
+  const hasHtml = Boolean(srcDoc)
+  const hasText = Boolean(message.text_body && message.text_body.trim())
+
+  return (
+    <section className="flex h-full w-full flex-col bg-surface min-w-0">
+      {message.otp_code && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ember-border bg-ember-soft px-5 py-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ember text-white">
+              <KeyRound className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="text-[11px] font-medium text-ember-ink">Verification code detected</div>
+              <div className="font-mono text-2xl font-bold tracking-[0.16em] text-ink tabular-nums">
+                {message.otp_code}
+              </div>
+            </div>
+          </div>
+
+          <Button size="sm" onClick={handleCopyOtp} className="shrink-0">
+            {copiedOtp ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                Copied code
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                Copy code
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      <header className="border-b border-border px-5 py-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2 min-w-0">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={onMobileBack}
+              className="lg:hidden mt-0.5 shrink-0"
+              aria-label="Back to inbox"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <h1 className="text-base font-semibold tracking-[-0.015em] text-ink leading-snug break-words">
+              {message.subject || '(No subject)'}
+            </h1>
+          </div>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Delete message"
+            onClick={() => deleteMutation.mutate()}
+            disabled={deleteMutation.isPending}
+            className="shrink-0 text-ink-secondary hover:bg-danger-soft hover:text-danger"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{deleteMutation.isPending ? 'Deleting...' : 'Delete'}</span>
+          </Button>
+        </div>
+
+        <div className="grid gap-1 text-xs text-ink-secondary">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-ink-muted mr-1.5">From</span>
+              {message.from_name && (
+                <span className="font-medium text-ink mr-1.5">{message.from_name}</span>
+              )}
+              <span className="font-mono text-[11px] text-ink-secondary break-all">
+                &lt;{message.from_address}&gt;
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
+              {formatFullTimestamp(message.received_at)}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-ink-muted mr-1.5">To</span>
+              <span className="font-mono text-[11px] text-ink break-all">{message.to_address}</span>
+            </div>
+            {message.forwarded === 1 && (
+              <Badge variant="success" className="gap-1">
+                <Forward className="h-3 w-3" />
+                Forwarded
+              </Badge>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {message.attachments.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-canvas px-5 py-2.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted mr-1">
+            <Paperclip className="h-3.5 w-3.5" />
+            Attachments ({message.attachments.length})
+          </span>
+          {message.attachments.map((att) => (
+            <a
+              key={att.id}
+              href={`/api/attachments/${att.id}`}
+              download={att.filename}
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle"
+            >
+              <span className="max-w-[180px] truncate font-medium">{att.filename}</span>
+              <span className="font-mono text-[10px] text-ink-muted tabular-nums">
+                {formatBytes(att.size_bytes)}
+              </span>
+              <Download className="h-3.5 w-3.5 text-ink-secondary shrink-0" />
+            </a>
+          ))}
+        </div>
+      )}
+
+      {hasHtml ? (
+        <Tabs key={message.id} defaultValue="html" className="flex flex-1 flex-col min-h-0">
+          <div className="flex items-center justify-between border-b border-border bg-canvas/60 px-5 py-2">
+            <TabsList>
+              <TabsTrigger value="html">HTML</TabsTrigger>
+              <TabsTrigger value="text" disabled={!hasText}>
+                Plain Text
+              </TabsTrigger>
+            </TabsList>
+            <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+              {formatBytes(message.size_bytes)}
+            </span>
+          </div>
+
+          <TabsContent value="html" className="flex-1 min-h-0 m-0">
+            <iframe
+              title={message.subject || 'Email content'}
+              sandbox="allow-popups allow-popups-to-escape-sandbox"
+              srcDoc={srcDoc!}
+              className="h-full w-full border-0 bg-white"
+            />
+          </TabsContent>
+
+          <TabsContent value="text" className="flex-1 min-h-0 m-0">
+            <ScrollArea className="h-full">
+              <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-xs leading-relaxed text-ink">
+                {message.text_body || '(No plain text version)'}
+              </pre>
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <ScrollArea className="flex-1">
+          <pre className="whitespace-pre-wrap break-words px-6 py-5 font-mono text-xs leading-relaxed text-ink">
+            {message.text_body || '(Empty message body)'}
+          </pre>
+        </ScrollArea>
+      )}
+    </section>
+  )
+}

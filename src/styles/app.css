@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Instrument Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: #F6F5F2;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F0EEE9;
+  --color-surface-hover: #ECE9E2;
+  --color-ink: #181715;
+  --color-ink-secondary: #5B5750;
+  --color-ink-muted: #847F76;
+  --color-border: #E4E0D7;
+  --color-border-strong: #CFC9BC;
+
+  --color-ember: #D9461E;
+  --color-ember-hover: #BC3915;
+  --color-ember-soft: #FDF0EC;
+  --color-ember-border: #F4C7B9;
+  --color-ember-ink: #9E2E10;
+
+  --color-success: #1F6E43;
+  --color-success-soft: #ECF7F0;
+  --color-success-border: #BCE2CB;
+
+  --color-warning: #A65A0A;
+  --color-warning-soft: #FEF5E6;
+  --color-warning-border: #F3D5A3;
+
+  --color-danger: #C52828;
+  --color-danger-soft: #FDECEC;
+  --color-danger-border: #F5C2C2;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-ember-soft);
+    color: var(--color-ember-ink);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-ember);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #D7D2C8;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #BEB8AB;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes bm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes bm-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bm-overlay[data-state="open"] {
+  animation: bm-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bm-dialog[data-state="open"] {
+  animation: bm-dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bm-popover[data-state="open"] {
+  animation: bm-pop-in 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
